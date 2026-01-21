@@ -1,0 +1,105 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: tor_checker_postgres
+    environment:
+      POSTGRES_USER: tor_user
+      POSTGRES_PASSWORD: tor_password
+      POSTGRES_DB: tor_checker
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tor_user -d tor_checker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tor_network
+
+  # Redis for Celery
+  redis:
+    image: redis:7-alpine
+    container_name: tor_checker_redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tor_network
+
+  # Web API Server
+  web:
+    build:
+      context: ./code
+      dockerfile: Dockerfile
+    container_name: tor_checker_web
+    entrypoint: ["/app/entrypoint-web.sh"]
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://tor_user:tor_password@postgres:5432/tor_checker
+      - REDIS_URL=redis://redis:6379/0
+      - HOST=0.0.0.0
+      - PORT=8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tor_network
+    restart: unless-stopped
+
+  # Celery Worker
+  celery_worker:
+    build:
+      context: ./code
+      dockerfile: Dockerfile
+    container_name: tor_checker_celery_worker
+    entrypoint: ["/app/entrypoint-worker.sh"]
+    environment:
+      - DATABASE_URL=postgresql://tor_user:tor_password@postgres:5432/tor_checker
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_started
+    networks:
+      - tor_network
+    restart: unless-stopped
+
+  # Celery Beat (Scheduler)
+  celery_beat:
+    build:
+      context: ./code
+      dockerfile: Dockerfile
+    container_name: tor_checker_celery_beat
+    entrypoint: ["/app/entrypoint-beat.sh"]
+    environment:
+      - DATABASE_URL=postgresql://tor_user:tor_password@postgres:5432/tor_checker
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      celery_worker:
+        condition: service_started
+    networks:
+      - tor_network
+    restart: unless-stopped
+
+networks:
+  tor_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOR IP Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e4e4e4;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        h1 {
+            font-size: 2.5em;
+            color: #7f5af0;
+            margin-bottom: 10px;
+        }
+        h1 span {
+            color: #2cb67d;
+        }
+        .subtitle {
+            color: #94a1b2;
+            font-size: 1.1em;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .check-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1.1em;
+            border: 2px solid rgba(127, 90, 240, 0.3);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #7f5af0;
+        }
+        input[type="text"]::placeholder {
+            color: #666;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            background: linear-gradient(135deg, #7f5af0 0%, #6b46c1 100%);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(127, 90, 240, 0.3);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result.tor {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+        .result.not-tor {
+            background: rgba(44, 182, 125, 0.2);
+            border: 1px solid rgba(44, 182, 125, 0.5);
+        }
+        .result.error {
+            background: rgba(251, 191, 36, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+        }
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .result-icon {
+            font-size: 2em;
+        }
+        .result-title {
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+        .result-details {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .detail-label {
+            color: #94a1b2;
+        }
+        .detail-value {
+            font-family: 'Monaco', 'Menlo', monospace;
+            color: #fff;
+        }
+        .nodes-list {
+            margin-top: 20px;
+        }
+        .nodes-list h4 {
+            margin-bottom: 10px;
+            color: #7f5af0;
+        }
+        .node-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9em;
+        }
+        .node-item .node-id {
+            color: #7f5af0;
+            word-break: break-all;
+        }
+        .node-item .active-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+        .node-item .active-badge.active {
+            background: rgba(44, 182, 125, 0.3);
+            color: #2cb67d;
+        }
+        .node-item .active-badge.inactive {
+            background: rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #7f5af0;
+        }
+        .stat-label {
+            color: #94a1b2;
+            margin-top: 5px;
+        }
+        .api-docs h3 {
+            color: #7f5af0;
+            margin-bottom: 20px;
+        }
+        .endpoint {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        .endpoint .method {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        .endpoint .method.get {
+            background: rgba(44, 182, 125, 0.3);
+            color: #2cb67d;
+        }
+        .endpoint .path {
+            color: #fff;
+        }
+        .endpoint .desc {
+            color: #94a1b2;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .loading.show {
+            display: block;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(127, 90, 240, 0.3);
+            border-top-color: #7f5af0;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #666;
+            font-size: 0.9em;
+        }
+        footer a {
+            color: #7f5af0;
+            text-decoration: none;
+        }
+        pre {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>TOR <span>IP Checker</span></h1>
+            <p class="subtitle">Check if an IP address belongs to the TOR network</p>
+        </header>
+
+        <div class="card">
+            <div class="check-form">
+                <input type="text" id="ipInput" placeholder="Enter IP address (e.g., 185.220.101.1)">
+                <button id="checkBtn" onclick="checkIP()">Check IP</button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Checking IP address...</p>
+            </div>
+            
+            <div class="result" id="result"></div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 20px; color: #7f5af0;">Database Statistics</h3>
+            <div class="stats-grid" id="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="statActiveIps">{{ stats.active_ips or 0 }}</div>
+                    <div class="stat-label">Active TOR IPs</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statActiveNodes">{{ stats.active_nodes or 0 }}</div>
+                    <div class="stat-label">Active Nodes</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statTotalIps">{{ stats.unique_ips or 0 }}</div>
+                    <div class="stat-label">Total IPs (Historical)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statTotalNodes">{{ stats.total_nodes or 0 }}</div>
+                    <div class="stat-label">Total Nodes</div>
+                </div>
+            </div>
+            <p style="margin-top: 20px; color: #666; font-size: 0.9em;">
+                Last update: <span id="lastUpdate">{% if stats.last_update and stats.last_update.time %}{{ stats.last_update.time }}{% else %}-{% endif %}</span>
+            </p>
+        </div>
+
+        <div class="card api-docs">
+            <h3>API Documentation</h3>
+            
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <span class="path">/api/check?ip={ip_address}</span>
+                <div class="desc">Check if an IP address belongs to TOR network. Returns detailed node information.</div>
+            </div>
+            
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <span class="path">/api/check/{ip_address}</span>
+                <div class="desc">Alternative path-based endpoint for IP checking.</div>
+            </div>
+            
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <span class="path">/api/stats</span>
+                <div class="desc">Get database statistics: total nodes, active nodes, unique IPs, last update info.</div>
+            </div>
+            
+            <h4 style="margin-top: 25px; margin-bottom: 15px; color: #94a1b2;">Example Response</h4>
+            <pre>{
+  "ip": "185.220.101.1",
+  "is_tor": true,
+  "is_active": true,
+  "last_seen": "2026-01-21T07:45:00",
+  "first_seen": "2025-12-01T10:30:00",
+  "nodes": [
+    {
+      "node_id": "ABC123...",
+      "published": "2026-01-21T05:00:00",
+      "last_status": "2026-01-21T07:00:00",
+      "exit_address_date": "2026-01-21T07:45:00",
+      "is_active": true
+    }
+  ]
+}</pre>
+        </div>
+
+        <footer>
+            <p>Data source: <a href="https://check.torproject.org/exit-addresses" target="_blank">TOR Project</a></p>
+            <p>Updates every 10 minutes</p>
+            <p>By Vladislav Tislenko (keklick1337)</p>
+            <p>Github: <a href="https://github.com/keklick1337/tor_checker" target="_blank">https://github.com/keklick1337/tor_checker</a></p>
+        </footer>
+    </div>
+
+    <script>
+        function isValidIP(ip) {
+            const pattern = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+            return pattern.test(ip);
+        }
+
+        function formatDate(isoString) {
+            if (!isoString) return 'N/A';
+            const date = new Date(isoString);
+            return date.toLocaleString();
+        }
+
+        async function checkIP() {
+            const input = document.getElementById('ipInput');
+            const btn = document.getElementById('checkBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            const ip = input.value.trim();
+            
+            if (!ip) {
+                showError('Please enter an IP address');
+                return;
+            }
+            
+            if (!isValidIP(ip)) {
+                showError('Invalid IP address format');
+                return;
+            }
+            
+            btn.disabled = true;
+            loading.classList.add('show');
+            result.classList.remove('show');
+            
+            try {
+                const response = await fetch(`/api/check?ip=${encodeURIComponent(ip)}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showResult(data);
+                }
+            } catch (err) {
+                showError('Failed to check IP: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            }
+        }
+
+        function showResult(data) {
+            const result = document.getElementById('result');
+            let html = '';
+            
+            if (data.is_tor) {
+                const statusClass = data.is_active ? 'tor' : 'not-tor';
+                const icon = data.is_active ? '[!]' : '[?]';
+                const title = data.is_active 
+                    ? 'This IP is an ACTIVE TOR exit node!' 
+                    : 'This IP WAS a TOR exit node (currently inactive)';
+                
+                html = `
+                    <div class="result-header">
+                        <span class="result-icon">${icon}</span>
+                        <span class="result-title">${title}</span>
+                    </div>
+                    <div class="result-details">
+                        <div class="detail-row">
+                            <span class="detail-label">IP Address</span>
+                            <span class="detail-value">${data.ip}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value">${data.is_active ? 'Active' : 'Inactive'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">First Seen</span>
+                            <span class="detail-value">${formatDate(data.first_seen)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Last Seen</span>
+                            <span class="detail-value">${formatDate(data.last_seen)}</span>
+                        </div>
+                    </div>
+                `;
+                
+                if (data.nodes && data.nodes.length > 0) {
+                    html += `
+                        <div class="nodes-list">
+                            <h4>Associated Nodes (${data.nodes.length})</h4>
+                            ${data.nodes.slice(0, 5).map(node => `
+                                <div class="node-item">
+                                    <div>
+                                        <span class="node-id">${node.node_id}</span>
+                                        <span class="active-badge ${node.is_active ? 'active' : 'inactive'}">
+                                            ${node.is_active ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </div>
+                                    <div style="margin-top: 8px; color: #94a1b2; font-size: 0.85em;">
+                                        Last Status: ${formatDate(node.last_status)}<br>
+                                        Exit Address Date: ${formatDate(node.exit_address_date)}
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${data.nodes.length > 5 ? `<p style="color: #666;">... and ${data.nodes.length - 5} more nodes</p>` : ''}
+                        </div>
+                    `;
+                }
+                
+                result.className = `result show ${statusClass}`;
+            } else {
+                html = `
+                    <div class="result-header">
+                        <span class="result-icon">[OK]</span>
+                        <span class="result-title">This IP is NOT a known TOR exit node</span>
+                    </div>
+                    <div class="result-details">
+                        <div class="detail-row">
+                            <span class="detail-label">IP Address</span>
+                            <span class="detail-value">${data.ip}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value">Not found in TOR database</span>
+                        </div>
+                    </div>
+                `;
+                result.className = 'result show not-tor';
+            }
+            
+            result.innerHTML = html;
+        }
+
+        function showError(message) {
+            const result = document.getElementById('result');
+            result.innerHTML = `
+                <div class="result-header">
+                    <span class="result-icon">[!]</span>
+                    <span class="result-title">${message}</span>
+                </div>
+            `;
+            result.className = 'result show error';
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                document.getElementById('statActiveIps').textContent = data.active_ips || 0;
+                document.getElementById('statActiveNodes').textContent = data.active_nodes || 0;
+                document.getElementById('statTotalIps').textContent = data.unique_ips || 0;
+                document.getElementById('statTotalNodes').textContent = data.total_nodes || 0;
+                
+                if (data.last_update && data.last_update.time) {
+                    document.getElementById('lastUpdate').textContent = formatDate(data.last_update.time);
+                }
+            } catch (err) {
+                console.error('Failed to load stats:', err);
+            }
+        }
+
+        document.getElementById('ipInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkIP();
+            }
+        });
+
+        // Refresh stats every minute
+        setInterval(loadStats, 60000);
+    </script>
+</body>
+</html>

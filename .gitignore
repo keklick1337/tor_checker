@@ -1,0 +1,4 @@
+exit-addresses
+**/__pycache__/
+**/*.pyc
+.venv
